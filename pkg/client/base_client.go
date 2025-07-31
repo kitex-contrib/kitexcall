@@ -144,8 +144,23 @@ func (c *BaseClient) buildClientOptions() error {
 
 	// 3. Handle transport protocol
 	if c.Conf.IsStreaming {
-		// For streaming, always use gRPC transport protocol
-		opts = append(opts, client.WithTransportProtocol(transport.GRPC))
+		// For streaming calls, default to TTHeader Streaming (latest KiteX default)
+		// Only use gRPC when explicitly specified
+		if c.Conf.Transport == "gRPC" {
+			opts = append(opts, client.WithTransportProtocol(transport.GRPC))
+		} else if c.Conf.Transport == "TTHeader" {
+			opts = append(opts, client.WithTransportProtocol(transport.TTHeader))
+			opts = append(opts, client.WithMetaHandler(transmeta.ClientTTHeaderHandler))
+		} else if c.Conf.Transport == "TTHeaderFramed" {
+			opts = append(opts, client.WithTransportProtocol(transport.TTHeaderFramed))
+			opts = append(opts, client.WithMetaHandler(transmeta.ClientTTHeaderHandler))
+		} else if c.Conf.Transport != "" {
+			return errors.New(errors.ClientError, "Streaming calls only support TTHeader, TTHeaderFramed, or gRPC transport")
+		} else {
+			// Default: use TTHeader Streaming (latest KiteX default)
+			opts = append(opts, client.WithTransportProtocol(transport.TTHeader))
+			opts = append(opts, client.WithMetaHandler(transmeta.ClientTTHeaderHandler))
+		}
 	} else {
 		// For non-streaming calls
 		if c.Conf.BizError {

@@ -91,14 +91,14 @@ func TestBidirectionalStreaming(t *testing.T) {
 		t.Fatalf("InvokeRPC failed: %v", err)
 	}
 
-	// Get response from StreamingClient
-	streamCli := cli.(*client.StreamingClient)
-	if streamCli == nil {
-		t.Fatalf("Stream client is nil")
+	// Get response from GenericClient
+	genericCli := cli.(*client.GenericClient)
+	if genericCli == nil {
+		t.Fatalf("Generic client is nil")
 	}
 
 	// Verify streaming mode
-	mt, err := streamCli.Generic.GetMethod(nil, conf.Method)
+	mt, err := genericCli.Generic.GetMethod(nil, conf.Method)
 	if err != nil {
 		t.Fatalf("Failed to get method info: %v", err)
 	}
@@ -107,7 +107,7 @@ func TestBidirectionalStreaming(t *testing.T) {
 	}
 
 	// Execute the streaming call
-	err = streamCli.Call()
+	err = genericCli.Call()
 	if err != nil {
 		t.Fatalf("Streaming call failed: %v", err)
 	}
@@ -136,14 +136,14 @@ func TestServerStreaming(t *testing.T) {
 		t.Fatalf("InvokeRPC failed: %v", err)
 	}
 
-	// Get response from StreamingClient
-	streamCli := cli.(*client.StreamingClient)
-	if streamCli == nil {
-		t.Fatalf("Stream client is nil")
+	// Get response from GenericClient
+	genericCli := cli.(*client.GenericClient)
+	if genericCli == nil {
+		t.Fatalf("Generic client is nil")
 	}
 
 	// Verify streaming mode
-	mt, err := streamCli.Generic.GetMethod(nil, conf.Method)
+	mt, err := genericCli.Generic.GetMethod(nil, conf.Method)
 	if err != nil {
 		t.Fatalf("Failed to get method info: %v", err)
 	}
@@ -175,14 +175,14 @@ func TestClientStreaming(t *testing.T) {
 		t.Fatalf("InvokeRPC failed: %v", err)
 	}
 
-	// Get response from StreamingClient
-	streamCli := cli.(*client.StreamingClient)
-	if streamCli == nil {
-		t.Fatalf("Stream client is nil")
+	// Get response from GenericClient
+	genericCli := cli.(*client.GenericClient)
+	if genericCli == nil {
+		t.Fatalf("Generic client is nil")
 	}
 
 	// Verify streaming mode
-	mt, err := streamCli.Generic.GetMethod(nil, conf.Method)
+	mt, err := genericCli.Generic.GetMethod(nil, conf.Method)
 	if err != nil {
 		t.Fatalf("Failed to get method info: %v", err)
 	}
@@ -237,14 +237,14 @@ func TestStreamingWithStdinInput(t *testing.T) {
 		t.Fatalf("InvokeRPC failed: %v", err)
 	}
 
-	// Get response from StreamingClient
-	streamCli := cli.(*client.StreamingClient)
-	if streamCli == nil {
-		t.Fatalf("Stream client is nil")
+	// Get response from GenericClient
+	genericCli := cli.(*client.GenericClient)
+	if genericCli == nil {
+		t.Fatalf("Generic client is nil")
 	}
 
 	// Verify streaming mode
-	mt, err := streamCli.Generic.GetMethod(nil, conf.Method)
+	mt, err := genericCli.Generic.GetMethod(nil, conf.Method)
 	if err != nil {
 		t.Fatalf("Failed to get method info: %v", err)
 	}
