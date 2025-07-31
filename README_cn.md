@@ -8,7 +8,7 @@ kitexcall 是使用 kitex 发送 json 通用请求的命令行工具，像是 cu
 
 - **支持 Thrift/Protobuf**：支持 Thrift/Protobuf 格式的 IDL。
 - **支持多种传输协议**：支持 Buffered、TTHeader、Framed、TTHeaderFramed 传输协议，以及用于流式调用的 gRPC 协议。
-- **支持流式调用**：支持单向、客户端流式、服务端流式和双向流式 RPC 调用。
+- **支持流式调用**：支持 Client Streaming、Server Streaming 和 Bidirectional Streaming RPC 调用，系统会根据 IDL 定义自动检测调用类型，也支持手动指定 `--streaming` 标志。
 - **支持交互式模式**：当未指定输入文件或数据时，自动进入交互式模式，方便用户实时输入请求数据。
 - **支持常用客户端选项**：支持指定常用的客户端选项，例如 `client.WithHostPorts` 等。
 - **支持手动从命令行和本地文件输入数据**：请求数据可以从命令行参数或本地文件读取。
@@ -179,7 +179,7 @@ kitexcall --idl-path echo.thrift --method TestService/EchoPingPong --endpoint 12
 
 2. 流式调用：
 ```bash
-# 客户端流式调用（使用JSONL文件输入）
+# Client Streaming（使用JSONL文件输入）
 cat > messages.jsonl << EOF
 {"message": "hello 1"}
 {"message": "hello 2"}
@@ -197,7 +197,7 @@ kitexcall --idl-path echo.thrift --method TestService/EchoClient --endpoint 127.
 ```
 
 ```bash
-# 服务端流式调用（使用JSON文件输入）
+# Server Streaming（使用JSON文件输入）
 kitexcall --idl-path echo.thrift --method TestService/EchoServer --endpoint 127.0.0.1:8888 --streaming -f input.json
 ```
 输出：
@@ -216,7 +216,7 @@ kitexcall --idl-path echo.thrift --method TestService/EchoServer --endpoint 127.
 ```
 
 ```bash
-# 双向流式调用（使用交互式输入）
+# Bidirectional Streaming（使用交互式输入）
 kitexcall --idl-path echo.thrift --method TestService/Echo --endpoint 127.0.0.1:8888 --streaming
 
 > {"message": "hello"}
@@ -248,7 +248,7 @@ kitexcall --idl-path echo.thrift --method TestService/Echo --endpoint 127.0.0.1:
 - `-endpoint` 或 `-e`
   指定服务器地址，可以指定多个。
 - `-transport`
-  指定传输协议类型。可以是 `TTHeader`、`Framed` 或 `TTHeaderFramed`，如不指定则为默认的 `Buffered`。
+  指定传输协议类型。可以是 `TTHeader`、`Framed`、`TTHeaderFramed` 或 `gRPC`。对于流式调用，默认使用 TTHeader Streaming；对于非流式调用，如不指定则为默认的 `Buffered`。
 - `-biz-error`
   启用客户端接收 server 返回的业务错误。
 - `-meta`
@@ -343,11 +343,17 @@ kitexcall -m ExampleMethod -biz-error
 
 ### 流式调用支持
 
-Kitexcall 支持 gRPC 流式 RPC 调用。在使用流式模式时，传输协议会自动设置为 gRPC。
+Kitexcall 支持流式 RPC 调用，包括 Client Streaming、Server Streaming 和 Bidirectional Streaming。系统会根据 IDL 文件中的方法定义自动检测流式类型，也支持手动指定 `--streaming` 标志。
+
+#### 流式调用协议
+
+- **TTHeader Streaming**：Kitex 的默认流式协议，基于 TTHeader 传输协议，提供更好的性能和兼容性。流式调用默认使用此协议。
+- **gRPC Streaming**：标准 gRPC 流式协议，需要手动指定 `-transport gRPC` 来使用。
 
 #### 流式调用命令行选项
 
-- `--streaming`：启用流式模式。流式类型会根据 IDL 文件中的方法定义自动判断。
+- `--streaming`：启用流式模式（可选，系统会根据 IDL 自动检测方法类型，此标志用于明确指定流式调用并影响传输协议配置）
+- `-transport gRPC`：使用 gRPC Streaming 协议（可选，默认使用 TTHeader Streaming）
 
 #### 流式调用输入文件
 
@@ -357,7 +363,7 @@ Kitexcall 支持 gRPC 流式 RPC 调用。在使用流式模式时，传输协�
 
 #### 示例
 
-**客户端流式调用示例：**
+**Client Streaming 示例：**
 
 ```bash
 cat > messages.jsonl << EOF
@@ -368,16 +374,22 @@ EOF
 kitexcall --idl-path echo.thrift --method TestService/EchoClient --endpoint 127.0.0.1:8888 --streaming -f messages.jsonl
 ```
 
-**服务端流式调用示例：**
+**Server Streaming 示例：**
 
 ```bash
 kitexcall --idl-path echo.thrift --method TestService/EchoClient --endpoint 127.0.0.1:8888 --streaming -d '{"Msg": "hello"}'
 ```
 
-**双向流式调用示例：**
+**Bidirectional Streaming 示例：**
 
 ```bash
 kitexcall --idl-path echo.thrift --method TestService/EchoClient --endpoint 127.0.0.1:8888 --streaming -f messages.jsonl
+```
+
+**使用 gRPC Streaming（需要手动指定）：**
+
+```bash
+kitexcall --idl-path echo.thrift --method TestService/EchoClient --endpoint 127.0.0.1:8888 --streaming -transport gRPC -f messages.jsonl
 ```
 
 ### 交互式模式

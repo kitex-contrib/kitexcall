@@ -8,7 +8,7 @@ Kitexcall is a command-line tool for sending JSON general requests using kitex, 
 
 - **Supports Thrift/Protobuf:** It supports IDL in Thrift/Protobuf formats.
 - **Supports Multiple Transport Protocols:** It supports transport protocols like Buffered, TTHeader, Framed, and TTHeaderFramed, as well as gRPC for streaming calls.
-- **Supports Streaming Calls:** It supports unary, client streaming, server streaming, and bidirectional streaming RPCs.
+- **Supports Streaming Calls:** It supports Client Streaming, Server Streaming, and Bidirectional Streaming RPC calls. The system automatically detects the call type based on IDL definitions, and also supports manually specifying the `--streaming` flag.
 - **Supports Interactive Mode:** Automatically enters interactive mode when no input file or data is specified, allowing users to input request data in real-time.
 - **Supports Common Client Options:** It allows specify common client options, such as client.WithHostPorts, etc.
 - **Supports manual data input from the command line and local files:** Request data can be read from command line arguments or local files.
@@ -180,7 +180,7 @@ kitexcall --idl-path echo.thrift --method TestService/EchoPingPong --endpoint 12
 2. Streaming Calls:
 
 ```bash
-# Client streaming (using JSONL file input)
+# Client Streaming (using JSONL file input)
 cat > messages.jsonl << EOF
 {"message": "hello 1"}
 {"message": "hello 2"}
@@ -198,7 +198,7 @@ Output:
 ```
 
 ```bash
-# Server streaming (using JSON file input)
+# Server Streaming (using JSON file input)
 kitexcall --idl-path echo.thrift --method TestService/EchoServer --endpoint 127.0.0.1:8888 --streaming -f input.json
 ```
 Output:
@@ -217,8 +217,9 @@ Output:
 ```
 
 ```bash
-# Bidirectional streaming (using interactive input)
+# Bidirectional Streaming (using interactive input)
 kitexcall --idl-path echo.thrift --method TestService/Echo --endpoint 127.0.0.1:8888 --streaming
+```
 
 > {"message": "hello"}
 [Status]: Success
@@ -249,7 +250,7 @@ kitexcall --idl-path echo.thrift --method TestService/Echo --endpoint 127.0.0.1:
 - `-endpoint` or `-e`
   Specifies the server address. Multiple can be specified.
 - `-transport`
-  Specifies the transport protocol type. Can be `TTHeader`, `Framed`, or `TTHeaderFramed`. Default is `Buffered`.
+  Specifies the transport protocol type. Can be `TTHeader`, `Framed`, `TTHeaderFramed`, or `gRPC`. For streaming calls, TTHeader Streaming is used by default; for non-streaming calls, the default is `Buffered` if not specified.
 - `-biz-error`
   Enables the client to receive business errors returned by the server.
 - `-meta`
@@ -344,15 +345,21 @@ Use the `-verbose` or `-v` flag to enable verbose mode, providing more detailed 
 
 ### Streaming Support
 
-Kitexcall supports gRPC streaming RPC calls. When using streaming mode, the transport protocol is automatically set to gRPC.
+Kitexcall supports streaming RPC calls, including Client Streaming, Server Streaming, and Bidirectional Streaming. The system automatically detects the streaming type based on the method definition in the IDL file, and also supports manually specifying the `--streaming` flag.
+
+#### Streaming Protocols
+
+- **TTHeader Streaming**: Kitex's default streaming protocol, based on TTHeader transport protocol, providing better performance and compatibility. Streaming calls use this protocol by default.
+- **gRPC Streaming**: Standard gRPC streaming protocol, requires manual specification of `-transport gRPC` to use.
 
 #### Streaming Command Line Options
 
-- `--streaming`: Enables streaming mode. The streaming type is automatically determined based on the method definition in the IDL file.
+- `--streaming`: Enables streaming mode (optional, the system automatically detects the method type based on IDL, this flag is used to explicitly specify streaming calls and affects transport protocol configuration)
+- `-transport gRPC`: Use gRPC Streaming protocol (optional, TTHeader Streaming is used by default)
 
 #### Streaming Input Files
 
-For client and bidirectional streaming, which require sending multiple messages, you can use:
+For client streaming and bidirectional streaming calls that require sending multiple messages, you can use:
 - A single JSON file (.json) for sending a single message
 - A JSONL file (.jsonl) for sending multiple messages, with one JSON object per line
 
@@ -361,29 +368,30 @@ For client and bidirectional streaming, which require sending multiple messages,
 **Client Streaming Example:**
 
 ```bash
-# Create a file with multiple messages (one per line)
 cat > messages.jsonl << EOF
-{"message": "hello 1"}
-{"message": "hello 2"}
-{"message": "hello 3"}
+{"Msg": "hello 1"}
+{"Msg": "hello 2"}
+{"Msg": "hello 3"}
 EOF
-
-# Send multiple messages with client streaming
-kitexcall -idl-path echo.thrift -m echo -f messages.jsonl --streaming
+kitexcall --idl-path echo.thrift --method TestService/EchoClient --endpoint 127.0.0.1:8888 --streaming -f messages.jsonl
 ```
 
 **Server Streaming Example:**
 
 ```bash
-# Send a single request and receive multiple responses
-kitexcall -idl-path echo.thrift -m echo -d '{"message": "hello"}' --streaming
+kitexcall --idl-path echo.thrift --method TestService/EchoClient --endpoint 127.0.0.1:8888 --streaming -d '{"Msg": "hello"}'
 ```
 
 **Bidirectional Streaming Example:**
 
 ```bash
-# Send multiple messages and receive multiple responses
-kitexcall -idl-path echo.thrift -m echo -f messages.jsonl --streaming
+kitexcall --idl-path echo.thrift --method TestService/EchoClient --endpoint 127.0.0.1:8888 --streaming -f messages.jsonl
+```
+
+**Using gRPC Streaming (requires manual specification):**
+
+```bash
+kitexcall --idl-path echo.thrift --method TestService/EchoClient --endpoint 127.0.0.1:8888 --streaming -transport gRPC -f messages.jsonl
 ```
 
 ### Interactive Mode
@@ -399,24 +407,13 @@ When no input file (`-f`) or data (`-d`) is specified, kitexcall automatically e
 Example:
 
 ```bash
-# No input file or data specified, automatically enters interactive mode
-kitexcall -idl-path echo.thrift -m echo
+kitexcall --idl-path echo.thrift --method TestService/EchoClient --endpoint 127.0.0.1:8888 --streaming
 
-# Input data in interactive mode
-> {"message": "hello"}
+> {"Msg": "hello"}
 [Status]: Success
 {
-    "message": "hello"
+    "Msg": "hello"
 }
-
-> {"message": "world"}
-[Status]: Success
-{
-    "message": "world"
-}
-
-# Use Ctrl+D to end input (no more requests will be sent, but streaming responses will still be received if the server continues to send)
-# Use Ctrl+C to terminate the streaming session (force close the connection)
 ```
 
 Interactive mode is particularly useful for:

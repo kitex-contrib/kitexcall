@@ -186,10 +186,9 @@ func (a *Argument) checkTransport() error {
 	case strings.ToLower(config.GRPC):
 		a.Transport = config.GRPC
 	case "":
-		if a.IsStreaming {
-			// gRPC for streaming by default
-			a.Transport = config.GRPC
-		}
+		// For streaming calls, default to TTHeader Streaming (latest KiteX default)
+		// Only set gRPC when explicitly specified
+		// The actual transport protocol will be set in base_client.go based on IsStreaming
 	default:
 		return errors.New(errors.ArgParseError, "Transport type is invalid")
 	}

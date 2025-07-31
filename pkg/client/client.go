@@ -34,16 +34,9 @@ type Client interface {
 
 // InvokeRPC creates and initializes the appropriate client based on configuration
 func InvokeRPC(conf *config.Config) (Client, error) {
-	var c Client
-
-	// Choose the appropriate client type based on configuration
-	if conf.IsStreaming {
-		// For streaming RPCs, use the streaming client
-		c = NewStreamingClient()
-	} else {
-		// For standard RPCs, use the generic client
-		c = NewGenericClient()
-	}
+	// Use GenericClient for all types of calls (Ping-Pong and Streaming)
+	// The latest KiteX generic client supports both streaming and non-streaming calls
+	c := NewGenericClient()
 
 	// Initialize the client
 	if err := c.Init(conf); err != nil {
