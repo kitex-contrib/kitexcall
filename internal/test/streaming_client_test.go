@@ -17,8 +17,10 @@
 package test
 
 import (
+	"context"
 	"net"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -98,12 +100,12 @@ func TestBidirectionalStreaming(t *testing.T) {
 	}
 
 	// Verify streaming mode
-	mt, err := streamCli.Generic.GetMethod(nil, conf.Method)
-	if err != nil {
-		t.Fatalf("Failed to get method info: %v", err)
+	mt := streamCli.Generic.GenericMethod()(context.Background(), conf.Method)
+	if mt == nil {
+		t.Fatalf("Method %s not found", conf.Method)
 	}
-	if mt.StreamingMode != serviceinfo.StreamingBidirectional {
-		t.Errorf("Expected bidirectional streaming mode, got %v", mt.StreamingMode)
+	if mt.StreamingMode() != serviceinfo.StreamingBidirectional {
+		t.Errorf("Expected bidirectional streaming mode, got %v", mt.StreamingMode())
 	}
 
 	// Execute the streaming call
@@ -143,12 +145,12 @@ func TestServerStreaming(t *testing.T) {
 	}
 
 	// Verify streaming mode
-	mt, err := streamCli.Generic.GetMethod(nil, conf.Method)
-	if err != nil {
-		t.Fatalf("Failed to get method info: %v", err)
+	mt := streamCli.Generic.GenericMethod()(context.Background(), conf.Method)
+	if mt == nil {
+		t.Fatalf("Method %s not found", conf.Method)
 	}
-	if mt.StreamingMode != serviceinfo.StreamingServer {
-		t.Errorf("Expected server streaming mode, got %v", mt.StreamingMode)
+	if mt.StreamingMode() != serviceinfo.StreamingServer {
+		t.Errorf("Expected server streaming mode, got %v", mt.StreamingMode())
 	}
 }
 
@@ -182,12 +184,32 @@ func TestClientStreaming(t *testing.T) {
 	}
 
 	// Verify streaming mode
-	mt, err := streamCli.Generic.GetMethod(nil, conf.Method)
-	if err != nil {
-		t.Fatalf("Failed to get method info: %v", err)
+	mt := streamCli.Generic.GenericMethod()(context.Background(), conf.Method)
+	if mt == nil {
+		t.Fatalf("Method %s not found", conf.Method)
 	}
-	if mt.StreamingMode != serviceinfo.StreamingClient {
-		t.Errorf("Expected client streaming mode, got %v", mt.StreamingMode)
+	if mt.StreamingMode() != serviceinfo.StreamingClient {
+		t.Errorf("Expected client streaming mode, got %v", mt.StreamingMode())
+	}
+}
+
+func TestStreamingUnknownMethod(t *testing.T) {
+	// The method is looked up before anything is sent, so no server is needed
+	conf := &config.Config{
+		Type:           config.Thrift,
+		Endpoint:       []string{streamingServerHost},
+		IDLPath:        streamingThriftFile,
+		IDLServiceName: "StreamingService",
+		Method:         "NoSuchMethod",
+		Data:           "{\"Msg\": \"hello\"}",
+		Transport:      config.GRPC,
+		IsStreaming:    true,
+	}
+
+	_, err := client.InvokeRPC(conf)
+	want := `method "NoSuchMethod" not found in service "StreamingService"`
+	if err == nil || !strings.Contains(err.Error(), want) {
+		t.Fatalf("Expected an error containing %q, got: %v", want, err)
 	}
 }
 
@@ -244,11 +266,11 @@ func TestStreamingWithStdinInput(t *testing.T) {
 	}
 
 	// Verify streaming mode
-	mt, err := streamCli.Generic.GetMethod(nil, conf.Method)
-	if err != nil {
-		t.Fatalf("Failed to get method info: %v", err)
+	mt := streamCli.Generic.GenericMethod()(context.Background(), conf.Method)
+	if mt == nil {
+		t.Fatalf("Method %s not found", conf.Method)
 	}
-	if mt.StreamingMode != serviceinfo.StreamingBidirectional {
-		t.Errorf("Expected bidirectional streaming mode, got %v", mt.StreamingMode)
+	if mt.StreamingMode() != serviceinfo.StreamingBidirectional {
+		t.Errorf("Expected bidirectional streaming mode, got %v", mt.StreamingMode())
 	}
 }
