@@ -49,7 +49,7 @@ func (c *StreamingClient) Init(conf *config.Config) error {
 	}
 
 	// Create streaming client
-	cli, err := genericclient.NewStreamingClient(conf.IDLServiceName, c.Generic, c.ClientOpts...)
+	cli, err := genericclient.NewClient(conf.IDLServiceName, c.Generic, c.ClientOpts...)
 	if err != nil {
 		return err
 	}
@@ -67,13 +67,13 @@ func (c *StreamingClient) Call() error {
 	}
 
 	// Get method info
-	mt, err := c.Generic.GetMethod(nil, c.Conf.Method)
-	if err != nil {
-		return errors.New(errors.ClientError, "Failed to get method info: %v", err)
+	mt := c.Generic.GenericMethod()(ctx, c.Conf.Method)
+	if mt == nil {
+		return errors.New(errors.ClientError, "Failed to get method info: method %q not found in service %q", c.Conf.Method, c.Generic.IDLServiceName())
 	}
 
 	// Handle the streaming RPC based on the streaming mode
-	switch mt.StreamingMode {
+	switch mt.StreamingMode() {
 	case serviceinfo.StreamingBidirectional:
 		return c.handleBidirectionalStreaming(ctx)
 	case serviceinfo.StreamingServer:
@@ -83,7 +83,7 @@ func (c *StreamingClient) Call() error {
 	case serviceinfo.StreamingNone:
 		return c.handlePingPong(ctx)
 	default:
-		return errors.New(errors.ClientError, "Unsupported streaming mode: %v", mt.StreamingMode)
+		return errors.New(errors.ClientError, "Unsupported streaming mode: %v", mt.StreamingMode())
 	}
 }
 
